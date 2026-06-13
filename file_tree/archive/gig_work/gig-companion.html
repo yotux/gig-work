@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Gig Companion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap');
+
+  :root {
+    --navy:   #0f1f35;
+    --mid:    #1a3352;
+    --steel:  #2d5a8e;
+    --sky:    #4a9eff;
+    --mint:   #00d68f;
+    --amber:  #f5a623;
+    --red:    #ff4d6d;
+    --yellow: #ffd166;
+    --bg:     #080f1a;
+    --card:   #0f1f35;
+    --border: #1e3a5f;
+    --text:   #e8f0fe;
+    --muted:  #6b8cae;
+    --inp:    #0a1628;
+  }
+
+
+  /* ── Currency mask fields ── */
+  .currency-field {
+    text-align: right;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: .02em;
+    color: var(--mint);
+    caret-color: transparent; /* hide caret — digits push left */
+  }
+  .currency-field::placeholder {
+    color: var(--muted);
+    font-weight: 400;
+    font-family: 'DM Mono', monospace;
+  }
+  .currency-field.has-value {
+    color: var(--mint);
+  }
+
+  /* ── Light mode ── */
+  body.light {
+    --navy:   #f0f5ff;
+    --mid:    #e2eaf7;
+    --sky:    #1a6fd4;
+    --mint:   #00915f;
+    --amber:  #c47a00;
+    --red:    #d4213d;
+    --bg:     #f7f9fc;
+    --card:   #ffffff;
+    --border: #ccd9ee;
+    --text:   #0d1e35;
+    --muted:  #5a758f;
+    --inp:    #eef3fb;
+  }
+  body.light .res-good { background:#d4f5e8; border-color:var(--mint); }
+  body.light .res-bad  { background:#fde0e5; border-color:var(--red);  }
+  body.light .res-warn { background:#fdf0d4; border-color:var(--amber);}
+  body.light .metric   { background:rgba(0,0,0,.04); }
+  body.light .week-row { border-bottom-color:rgba(0,0,0,.06); }
+  body.light .hi input { border-color:#a8dfc4; background:#e8f8f1; }
+  body.light textarea.csv-out { color:var(--mint); }
+
+  /* ── Theme toggle ── */
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    cursor: pointer;
+    font-size: .72rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    transition: border-color .2s, color .2s;
+    white-space: nowrap;
+    line-height: 1.6;
+  }
+  .theme-toggle:hover { border-color: var(--sky); color: var(--sky); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--navy);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 0;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--sky);
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+  }
+  .app-title span { color: var(--mint); }
+
+  /* ── Tab bar ── */
+  .tabs {
+    display: flex; gap: 2px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: color .2s, border-color .2s;
+    white-space: nowrap;
+  }
+  .tab.active { color: var(--sky); border-color: var(--sky); }
+
+  /* ── Pages ── */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--border);
+  }
+
+  /* ── Form elements ── */
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    letter-spacing: 0.04em;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--inp);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    padding: 10px 12px;
+    transition: border-color .2s, box-shadow .2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--sky);
+    box-shadow: 0 0 0 3px rgba(74,158,255,.12);
+  }
+  .field select option { background: var(--navy); }
+  .field small {
+    display: block; margin-top: 4px;
+    font-size: 0.68rem; color: var(--muted);
+  }
+
+  /* ── 2-col grid ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  /* ── Highlight input (deadhead/tip) ── */
+  .hi input {
+    border-color: #1a4a2e;
+    background: #071a0f;
+  }
+  .hi label { color: var(--mint); }
+
+  /* ── Button ── */
+  .btn {
+    width: 100%; padding: 14px;
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    cursor: pointer;
+    transition: transform .1s, opacity .2s;
+    letter-spacing: 0.02em;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--sky); color: var(--bg); }
+  .btn-success { background: var(--mint); color: var(--bg); }
+  .btn-amber   { background: var(--amber); color: var(--bg); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.8rem; padding: 8px;
+  }
+  .btn-sm { padding: 8px 14px; font-size: 0.8rem; width: auto; }
+
+  /* ── Decision result ── */
+  #result {
+    margin-top: 14px; border-radius: 12px;
+    padding: 16px; display: none;
+    animation: popIn .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes popIn {
+    from { opacity:0; transform: scale(.95) translateY(6px); }
+    to   { opacity:1; transform: scale(1) translateY(0); }
+  }
+  .res-good { background: #0a2e1a; border: 2px solid var(--mint);  }
+  .res-bad  { background: #2e0a14; border: 2px solid var(--red);   }
+  .res-warn { background: #2e1f0a; border: 2px solid var(--amber); }
+
+  .verdict {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem; font-weight: 800;
+    text-align: center; margin-bottom: 14px;
+  }
+  .metrics {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-bottom: 12px;
+  }
+  .metric {
+    background: rgba(255,255,255,.04);
+    border-radius: 8px; padding: 10px;
+    text-align: center;
+  }
+  .metric-val { font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:700; display:block; }
+  .metric-lbl { font-size:.68rem; color: var(--muted); margin-top:2px; }
+  .breakdown {
+    font-size: .75rem; color: var(--muted);
+    text-align: center; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.08);
+  }
+  .save-strip {
+    margin-top: 12px; display: none;
+  }
+
+  /* ── Trip Log ── */
+  .log-controls {
+    display: flex; gap: 8px; margin-bottom: 14px; align-items: center;
+  }
+  .log-controls select {
+    flex: 1; background: var(--inp);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family:'DM Mono',monospace;
+    font-size: .8rem; padding: 8px 10px;
+  }
+  .trip-count {
+    font-size: .72rem; color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .trip-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .trip-card.profit  { border-left: 3px solid var(--mint); }
+  .trip-card.loss    { border-left: 3px solid var(--red);  }
+  .trip-card.warning { border-left: 3px solid var(--amber);}
+
+  .trip-top {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 8px;
+  }
+  .trip-store { font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700; }
+  .trip-date  { font-size:.7rem; color:var(--muted); }
+  .trip-platform {
+    font-size:.65rem; padding:2px 7px;
+    border-radius:4px; background:var(--mid);
+    color:var(--sky); margin-top:3px; display:inline-block;
+  }
+  .trip-net {
+    font-family:'Syne',sans-serif;
+    font-size:1.1rem; font-weight:800;
+    text-align:right;
+  }
+  .trip-net.pos { color: var(--mint); }
+  .trip-net.neg { color: var(--red);  }
+  .trip-stats {
+    display:grid; grid-template-columns:repeat(4,1fr);
+    gap:4px; font-size:.68rem; color:var(--muted);
+  }
+  .trip-stat { text-align:center; }
+  .trip-stat strong { display:block; color:var(--text); font-size:.8rem; }
+  .trip-del {
+    position:absolute; top:10px; right:10px;
+    background:none; border:none; color:var(--muted);
+    font-size:1rem; cursor:pointer; padding:2px 6px;
+    border-radius:4px; transition:color .2s, background .2s;
+  }
+  .trip-del:hover { color:var(--red); background:rgba(255,77,109,.1); }
+
+  .empty-state {
+    text-align:center; padding:40px 20px;
+    color:var(--muted); font-size:.85rem;
+  }
+  .empty-state .icon { font-size:2.5rem; margin-bottom:12px; }
+
+  /* ── Summary stats bar ── */
+  .stats-bar {
+    background: var(--mid);
+    border-radius: 10px; padding: 12px;
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 8px; margin-bottom: 14px; text-align: center;
+  }
+  .stat-item { }
+  .stat-val {
+    font-family:'Syne',sans-serif;
+    font-size:1rem; font-weight:700;
+    color: var(--sky);
+  }
+  .stat-lbl { font-size:.65rem; color:var(--muted); margin-top:2px; }
+
+  /* ── Settings ── */
+  .rate-row {
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:10px;
+  }
+  .rate-row label { flex:1; font-size:.8rem; color:var(--muted); }
+  .rate-row input {
+    width:90px;
+    background:var(--inp); border:1px solid var(--border);
+    border-radius:8px; color:var(--text);
+    font-family:'DM Mono',monospace; font-size:.9rem;
+    padding:8px 10px; text-align:right;
+  }
+  .rate-row input:focus { outline:none; border-color:var(--sky); }
+
+  .cost-display {
+    background: var(--mid); border-radius:8px;
+    padding:10px 14px; margin:12px 0;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .cost-display span { font-size:.8rem; color:var(--muted); }
+  .cost-display strong {
+    font-family:'Syne',sans-serif;
+    font-size:1.1rem; color:var(--amber);
+  }
+
+  /* ── Export strip ── */
+  .export-card {
+    background: var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:16px; margin-bottom:14px;
+  }
+  .export-card h3 {
+    font-family:'Syne',sans-serif; font-size:.85rem;
+    font-weight:700; margin-bottom:8px; color:var(--sky);
+  }
+  .export-card p { font-size:.75rem; color:var(--muted); margin-bottom:12px; }
+  textarea.csv-out {
+    width:100%; height:90px;
+    background:var(--inp); border:1px solid var(--border);
+    border-radius:8px; color:var(--mint);
+    font-family:'DM Mono',monospace; font-size:.68rem;
+    padding:8px; resize:none;
+  }
+
+  /* ── Weekly summary ── */
+  .week-block {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; padding:14px; margin-bottom:10px;
+  }
+  .week-hdr {
+    font-family:'Syne',sans-serif; font-size:.8rem;
+    font-weight:700; color:var(--sky); margin-bottom:10px;
+  }
+  .week-row {
+    display:flex; justify-content:space-between;
+    font-size:.78rem; padding:4px 0;
+    border-bottom:1px solid rgba(255,255,255,.04);
+  }
+  .week-row:last-child { border:none; }
+  .week-row span { color:var(--muted); }
+  .week-row strong { color:var(--text); }
+  .week-row.total strong { color:var(--mint); font-family:'Syne',sans-serif; font-size:.9rem; }
+
+  /* ── Toast ── */
+  #toast {
+    position:fixed; bottom:90px; left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--mint); color:var(--bg);
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:.85rem; padding:10px 20px;
+    border-radius:20px; opacity:0;
+    transition:opacity .3s, transform .3s;
+    z-index:999; pointer-events:none;
+    white-space:nowrap;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+
+  /* ══ Post-Trip Sheet ══ */
+  .sheet-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.6); z-index: 200;
+    align-items: flex-end;
+  }
+  .sheet-overlay.open { display: flex; }
+  .sheet {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 0 16px 40px;
+    width: 100%; max-height: 95vh;
+    overflow-y: auto;
+    animation: slideUp .28s cubic-bezier(.34,1.2,.64,1);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+  .sheet-handle {
+    width: 40px; height: 4px;
+    background: var(--border); border-radius: 2px;
+    margin: 12px auto 14px;
+  }
+  .sheet-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem; font-weight: 800;
+    color: var(--sky); margin-bottom: 2px;
+  }
+  .sheet-offer {
+    font-size: .72rem; color: var(--muted); margin-bottom: 18px;
+  }
+
+  /* ── Big stamp buttons ── */
+  .stamp-btn {
+    width: 100%; padding: 18px 16px;
+    border-radius: 14px; border: 2px solid var(--border);
+    background: var(--inp);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 800;
+    cursor: pointer; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px;
+    transition: all .15s; text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stamp-btn .s-icon { font-size: 1.5rem; flex-shrink: 0; }
+  .stamp-btn .s-main { color: var(--text); display: block; font-size: .95rem; }
+  .stamp-btn .s-sub  { color: var(--muted); font-size: .68rem; font-weight: 400;
+                        display: block; margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+  /* States */
+  .stamp-btn.active {
+    border-color: var(--amber);
+    background: rgba(245,166,35,.08);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  .stamp-btn.active .s-main { color: var(--amber); }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(245,166,35,.3); }
+    50%      { box-shadow: 0 0 0 8px rgba(245,166,35,.0); }
+  }
+  .stamp-btn.stamped {
+    border-color: var(--mint); background: rgba(0,214,143,.07);
+    cursor: default;
+  }
+  .stamp-btn.stamped .s-main { color: var(--mint); }
+  .stamp-btn.waiting {
+    opacity: .38; cursor: not-allowed;
+  }
+  .stamp-btn.complete-btn {
+    border-color: var(--red); background: rgba(255,77,109,.08);
+  }
+  .stamp-btn.complete-btn .s-main { color: var(--red); }
+  .stamp-btn.complete-btn.active {
+    border-color: var(--red); animation: none;
+    box-shadow: 0 0 0 3px rgba(255,77,109,.25);
+  }
+
+  /* ── Segment time display ── */
+  .seg-strip {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px; margin: 4px 0 16px;
+  }
+  .seg-chip {
+    background: var(--mid); border-radius: 8px;
+    padding: 8px 6px; text-align: center;
+  }
+  .seg-chip .sc-val {
+    font-family: 'Syne', sans-serif; font-size: .85rem;
+    font-weight: 700; color: var(--text); display: block;
+  }
+  .seg-chip .sc-lbl {
+    font-size: .6rem; color: var(--muted);
+    display: block; margin-top: 2px;
+  }
+  .seg-chip.sc-live .sc-val { color: var(--amber); }
+  .seg-chip.sc-done .sc-val { color: var(--mint); }
+
+  /* ── Actuals ── */
+  .actuals-section { margin-top: 6px; }
+  .actuals-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 12px;
+  }
+
+  /* ── Compare table ── */
+  .compare-block {
+    background: var(--mid); border-radius: 10px;
+    padding: 12px; margin-bottom: 14px; display: none;
+  }
+  .compare-block.show { display: block; }
+  .compare-hdr {
+    font-size: .65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); margin-bottom: 8px;
+  }
+  .cmp-row {
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr;
+    font-size: .73rem; padding: 5px 0;
+    border-bottom: 1px solid rgba(128,128,128,.12);
+  }
+  .cmp-row:last-child { border: none; }
+  .cmp-lbl { color: var(--muted); }
+  .cmp-est { text-align: center; color: var(--muted); }
+  .cmp-act { text-align: right; font-weight: 600; }
+  .c-pos { color: var(--mint); }
+  .c-neg { color: var(--red); }
+  .c-neu { color: var(--text); }
+
+  /* ── Live elapsed in header ── */
+  .elapsed-pill {
+    display: inline-block;
+    background: var(--mid); border-radius: 20px;
+    padding: 3px 12px; font-family: 'Syne', sans-serif;
+    font-size: .85rem; font-weight: 700; color: var(--sky);
+    margin-bottom: 14px;
+  }
+
+  /* ── Bottom nav gutter ── */
+  .bottom-pad { height:20px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <div class="app-title" style="margin-bottom:0;">🚗 Gig <span>Companion</span></div>
+    <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">☀ Light</button>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('decide')">Decide</div>
+    <div class="tab" onclick="switchTab('log')">Log</div>
+    <div class="tab" onclick="switchTab('weekly')">Weekly</div>
+    <div class="tab" onclick="switchTab('settings')">Settings</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 1 — DECISION
+══════════════════════════════════════════════════════════ -->
+<div id="tab-decide" class="page active">
+
+  <div class="card">
+    <div class="card-title">Revenue</div>
+    <div class="grid2">
+      <div class="field">
+        <label>Base Payout ($)</label>
+        <input type="text" id="payout" inputmode="numeric" placeholder="0.00" class="currency-field" autocomplete="off">
+      </div>
+      <div class="field hi">
+        <label>Tip ($)</label>
+        <input type="text" id="tip" inputmode="numeric" placeholder="0.00" class="currency-field" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Miles &amp; Time</div>
+
+    <!-- column headers -->
+    <div style="display:grid; grid-template-columns:72px 1fr 1fr 1fr; gap:8px; margin-bottom:4px;">
+      <div></div>
+      <div style="font-size:.65rem; color:var(--muted); text-align:center; letter-spacing:.05em; text-transform:uppercase;">Miles</div>
+      <div style="font-size:.65rem; color:var(--muted); text-align:center; letter-spacing:.05em; text-transform:uppercase;">Drive (min)</div>
+      <div style="font-size:.65rem; color:var(--muted); text-align:center; letter-spacing:.05em; text-transform:uppercase;">Wait (min)</div>
+    </div>
+
+    <!-- App row -->
+    <div style="display:grid; grid-template-columns:72px 1fr 1fr 1fr; gap:8px; align-items:center; margin-bottom:8px;">
+      <div style="font-size:.72rem; color:var(--sky); font-weight:500; padding-top:2px;">App</div>
+      <div class="field" style="margin:0;">
+        <input type="number" id="appMiles" step="0.1" placeholder="4.2" inputmode="decimal">
+      </div>
+      <div class="field" style="margin:0;">
+        <input type="number" id="appDrive" step="1" placeholder="12" inputmode="numeric" oninput="updateTimeTotal()">
+      </div>
+      <div class="field" style="margin:0;">
+        <input type="number" id="waitTime" step="1" placeholder="8" inputmode="numeric" oninput="updateTimeTotal()">
+        <div style="font-size:.62rem; color:var(--muted); text-align:center; margin-top:3px;">store wait</div>
+      </div>
+    </div>
+
+    <!-- Deadhead row -->
+    <div style="display:grid; grid-template-columns:72px 1fr 1fr 1fr; gap:8px; align-items:center; margin-bottom:8px;">
+      <div style="font-size:.72rem; color:var(--mint); font-weight:500; padding-top:2px;">DH</div>
+      <div class="field hi" style="margin:0;">
+        <input type="number" id="deadhead" step="0.1" placeholder="2.0" inputmode="decimal">
+      </div>
+      <div class="field hi" style="margin:0;">
+        <input type="number" id="dhTime" step="1" placeholder="5" inputmode="numeric" oninput="updateTimeTotal()">
+      </div>
+      <div class="field" style="margin:0;">
+        <input type="number" id="dropTime" step="1" placeholder="3" inputmode="numeric" oninput="updateTimeTotal()">
+        <div style="font-size:.62rem; color:var(--muted); text-align:center; margin-top:3px;">drop-off</div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; font-size:.7rem; color:var(--muted); padding-top:4px; border-top:1px solid var(--border);">
+      <span>DH = deadhead (drop-off → new store)</span>
+      <span>Total: <span id="timeTotal" style="color:var(--sky); font-weight:500;">0 min</span></span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">Trip Info  <span style="font-size:.65rem; color:var(--muted); font-weight:400; text-transform:none; letter-spacing:0;">(optional — for logging)</span></div>
+    <div class="grid2">
+      <div class="field">
+        <label>Platform</label>
+        <select id="platform">
+          <option value="">— select —</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Store / Customer</label>
+        <input type="text" id="store" placeholder="e.g. Walmart">
+      </div>
+    </div>
+    <div class="field">
+      <label>Batch ID</label>
+      <input type="text" id="batchId" placeholder="optional">
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:14px; gap:10px;">
+  <button class="btn btn-ghost" style="border-color:var(--border);color:var(--muted);font-size:.85rem;" onclick="calculate()">Evaluate Only</button>
+  <button class="btn btn-success" onclick="acceptOffer()">✓ Accept Batch</button>
+</div>
+
+  <div id="result">
+    <div class="verdict" id="verdict"></div>
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-val" id="r-net"></span>
+        <span class="metric-lbl">Net Profit</span>
+      </div>
+      <div class="metric">
+        <span class="metric-val" id="r-epm"></span>
+        <span class="metric-lbl">$/Mile</span>
+      </div>
+      <div class="metric">
+        <span class="metric-val" id="r-eph"></span>
+        <span class="metric-lbl">$/Hour</span>
+      </div>
+      <div class="metric">
+        <span class="metric-val" id="r-cost"></span>
+        <span class="metric-lbl">Total Cost</span>
+      </div>
+    </div>
+    <div class="breakdown" id="r-breakdown"></div>
+    <div class="save-strip" id="save-strip">
+      <button class="btn btn-success" onclick="saveTrip()">✚ Save to Trip Log</button>
+    </div>
+  </div>
+
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 2 — TRIP LOG
+══════════════════════════════════════════════════════════ -->
+<div id="tab-log" class="page">
+
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-item">
+      <div class="stat-val" id="s-trips">0</div>
+      <div class="stat-lbl">Trips</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val" id="s-net">$0</div>
+      <div class="stat-lbl">Net Profit</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val" id="s-eph">—</div>
+      <div class="stat-lbl">Avg $/Hr</div>
+    </div>
+  </div>
+
+  <div class="log-controls">
+    <select id="filter-platform" onchange="renderLog()">
+      <option value="">All Platforms</option>
+    </select>
+    <span class="trip-count" id="trip-count"></span>
+  </div>
+
+  <div id="trip-list"></div>
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 3 — WEEKLY
+══════════════════════════════════════════════════════════ -->
+<div id="tab-weekly" class="page">
+
+  <div class="card">
+    <div class="card-title">Week</div>
+    <div class="field">
+      <label>Week Starting (Monday)</label>
+      <input type="date" id="week-start" oninput="renderWeekly()">
+    </div>
+  </div>
+
+  <div id="weekly-content"></div>
+
+  <div class="export-card">
+    <h3>📋 Manager.io CSV Export</h3>
+    <p>Copy the week's platform totals below — paste into Manager.io as Receipts.</p>
+    <textarea class="csv-out" id="csv-out" readonly></textarea>
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="copyCSV()">Copy to Clipboard</button>
+  </div>
+
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 4 — SETTINGS
+══════════════════════════════════════════════════════════ -->
+<div id="tab-settings" class="page">
+
+  <div class="card">
+    <div class="card-title">Vehicle Costs</div>
+    <div class="rate-row">
+      <label>Gas Price ($/gal)</label>
+      <input type="number" id="s-gas" step="0.01" placeholder="3.95" inputmode="decimal" oninput="updateCostDisplay()">
+    </div>
+    <div class="rate-row">
+      <label>MPG</label>
+      <input type="number" id="s-mpg" step="0.1" placeholder="31.1" inputmode="decimal" oninput="updateCostDisplay()">
+    </div>
+    <div class="rate-row">
+      <label>Service / Wear ($/mi)</label>
+      <input type="number" id="s-wear" step="0.001" placeholder="0.119" inputmode="decimal" oninput="updateCostDisplay()">
+    </div>
+    <div class="rate-row">
+      <label>Other ($/mi)</label>
+      <input type="number" id="s-other" step="0.001" placeholder="0.000" inputmode="decimal" oninput="updateCostDisplay()">
+    </div>
+    <div class="cost-display">
+      <span>Total Cost Per Mile</span>
+      <strong id="total-cpm">$0.000</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Thresholds</div>
+    <div class="rate-row">
+      <label>Min Profit/Mile ($/mi)</label>
+      <input type="number" id="s-min-epm" step="0.01" placeholder="1.50" inputmode="decimal">
+    </div>
+    <div class="rate-row">
+      <label>Min Hourly Rate ($/hr)</label>
+      <input type="number" id="s-min-eph" step="0.01" placeholder="15.00" inputmode="decimal">
+    </div>
+    <div class="rate-row">
+      <label>Min Net Profit ($)</label>
+      <input type="number" id="s-min-net" step="0.01" placeholder="0.00" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Platforms</div>
+    <div class="field">
+      <label>Platform list (one per line)</label>
+      <textarea id="s-platforms" rows="9"
+        style="width:100%;background:var(--inp);border:1px solid var(--border);
+               border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;
+               font-size:.85rem;padding:10px;resize:none;"
+        oninput="updateCostDisplay()"></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">IRS Mileage</div>
+    <div class="rate-row">
+      <label>IRS Rate ($/mi)</label>
+      <input type="number" id="s-irs" step="0.01" placeholder="0.70" inputmode="decimal">
+    </div>
+    <small style="color:var(--muted);font-size:.7rem;display:block;margin-top:-4px;margin-bottom:12px;">
+      2025 standard rate — used for weekly Schedule C deduction estimate
+    </small>
+  </div>
+
+  <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+  <button class="btn btn-ghost" style="margin-top:10px;" onclick="clearAll()">Clear All Data</button>
+
+  <div class="bottom-pad"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STORAGE HELPERS
+// ═══════════════════════════════════════════════════
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+  del: k => localStorage.removeItem(k),
+};
+
+const KEY_SETTINGS = 'gc_settings';
+const KEY_TRIPS    = 'gc_trips';
+
+const DEFAULT_SETTINGS = {
+  gas:      3.949,
+  mpg:      31.1,
+  wear:     0.119,
+  other:    0.0,
+  minEpm:   1.50,
+  minEph:   15.0,
+  minNet:   0.0,
+  irs:      0.70,
+  platforms: ['DoorDash','Instacart','UberEats','GrubHub','Shipt','Amazon Flex','Spark','Other'],
+};
+
+function getSettings() {
+  return Object.assign({}, DEFAULT_SETTINGS, DB.get(KEY_SETTINGS) || {});
+}
+
+function getTrips() {
+  return DB.get(KEY_TRIPS) || [];
+}
+
+function getCPM(s) {
+  const fuel = (s.gas && s.mpg) ? (s.gas / s.mpg) : 0;
+  return fuel + (s.wear || 0) + (s.other || 0);
+}
+
+// ═══════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['decide','log','weekly','settings'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name === 'log')     renderLog();
+  if (name === 'weekly')  renderWeekly();
+  if (name === 'settings') loadSettings();
+}
+
+// ═══════════════════════════════════════════════════
+// DECIDE TAB
+// ═══════════════════════════════════════════════════
+function updateTimeTotal() {
+  const t = ['appDrive','dhTime','waitTime','dropTime']
+    .reduce((sum, id) => sum + (parseFloat(document.getElementById(id).value)||0), 0);
+  document.getElementById('timeTotal').textContent = t + ' min';
+}
+
+function calculate() {
+  const s = getSettings();
+  const cpm = getCPM(s);
+
+  const basePay  = currencyVal('payout');
+  const tip      = currencyVal('tip');
+  const appMi    = parseFloat(document.getElementById('appMiles').value)  || 0;
+  const dhMi     = parseFloat(document.getElementById('deadhead').value)  || 0;
+  const appDrive = parseFloat(document.getElementById('appDrive').value)  || 0;
+  const dhTime   = parseFloat(document.getElementById('dhTime').value)    || 0;
+  const waitTime = parseFloat(document.getElementById('waitTime').value)  || 0;
+  const dropTime = parseFloat(document.getElementById('dropTime').value)  || 0;
+
+  if (basePay === 0 && tip === 0) { toast('Enter a payout or tip'); return; }
+
+  const totalRev  = basePay + tip;
+  const totalMi   = appMi + dhMi;
+  const totalTime = appDrive + dhTime + waitTime + dropTime;
+  const totalCost = totalMi * cpm;
+  const netProfit = totalRev - totalCost;
+  const epm = totalMi > 0 ? totalRev / totalMi : 0;
+  const eph = totalTime > 0 ? (netProfit / totalTime) * 60 : 0;
+
+  let verdict, cls, breakdown;
+  if (netProfit <= (s.minNet || 0)) {
+    verdict = '❌ NO — Losing Money'; cls = 'res-bad';
+    breakdown = `Deadhead alone costs $${(dhMi*cpm).toFixed(2)}`;
+  } else if (eph < (s.minEph || 12)) {
+    verdict = '⚠️ SKIP — Too Slow'; cls = 'res-bad';
+    breakdown = `Time drops hourly to $${eph.toFixed(2)}/hr`;
+  } else if (epm < (s.minEpm || 1.50)) {
+    verdict = '⚠️ MARGINAL — Low $/mi'; cls = 'res-warn';
+    breakdown = `Effective rate $${epm.toFixed(2)}/mi after deadhead`;
+  } else {
+    verdict = '✅ YES — Good Trip'; cls = 'res-good';
+    breakdown = tip > 0
+      ? `Tip adds $${tip.toFixed(2)} — solid even with ${dhMi}mi deadhead`
+      : `Profitable with ${dhMi}mi deadhead at $${cpm.toFixed(3)}/mi cost`;
+  }
+
+  const res = document.getElementById('result');
+  res.className = cls;
+  res.style.display = 'block';
+  document.getElementById('verdict').textContent = verdict;
+  document.getElementById('r-net').textContent   = '$' + netProfit.toFixed(2);
+  document.getElementById('r-epm').textContent   = '$' + epm.toFixed(2);
+  document.getElementById('r-eph').textContent   = '$' + eph.toFixed(2);
+  document.getElementById('r-cost').textContent  = '$' + totalCost.toFixed(2);
+  document.getElementById('r-breakdown').textContent = breakdown;
+
+  // Store calc results for saving
+  window._lastCalc = { basePay, tip, appMi, dhMi, appDrive, dhTime, waitTime, dropTime,
+                        totalRev, totalMi, totalTime, totalCost, netProfit, epm, eph };
+  document.getElementById('save-strip').style.display = 'block';
+  res.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function saveTrip() {
+  const c = window._lastCalc;
+  if (!c) return;
+  const trips = getTrips();
+  const now = new Date();
+  trips.unshift({
+    id:         Date.now(),
+    date:       now.toISOString().slice(0,10),
+    platform:   document.getElementById('platform').value,
+    store:      document.getElementById('store').value || '—',
+    batchId:    document.getElementById('batchId').value,
+    basePay:    c.basePay,
+    tip:        c.tip,
+    totalRev:   c.totalRev,
+    appMi:      c.appMi,
+    dhMi:       c.dhMi,
+    totalMi:    c.totalMi,
+    appDrive:   c.appDrive,
+    dhTime:     c.dhTime,
+    waitTime:   c.waitTime,
+    dropTime:   c.dropTime,
+    totalTime:  c.totalTime,
+    totalCost:  c.totalCost,
+    netProfit:  c.netProfit,
+    epm:        c.epm,
+    eph:        c.eph,
+  });
+  DB.set(KEY_TRIPS, trips);
+  toast('Trip saved ✓');
+  document.getElementById('save-strip').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════
+// LOG TAB
+// ═══════════════════════════════════════════════════
+function renderLog() {
+  const trips  = getTrips();
+  const filter = document.getElementById('filter-platform').value;
+  const shown  = filter ? trips.filter(t => t.platform === filter) : trips;
+
+  // Summary stats (all trips, not filtered)
+  const totalNet = trips.reduce((s,t) => s + t.netProfit, 0);
+  const validEph = trips.filter(t => t.eph && isFinite(t.eph));
+  const avgEph   = validEph.length ? validEph.reduce((s,t)=>s+t.eph,0)/validEph.length : null;
+  document.getElementById('s-trips').textContent = trips.length;
+  document.getElementById('s-net').textContent   = '$' + totalNet.toFixed(2);
+  document.getElementById('s-eph').textContent   = avgEph ? '$' + avgEph.toFixed(2) : '—';
+
+  document.getElementById('trip-count').textContent = `${shown.length} trip${shown.length!==1?'s':''}`;
+
+  const list = document.getElementById('trip-list');
+  if (shown.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🚗</div>No trips yet.<br>Run a decision and tap "Save to Trip Log".</div>`;
+    return;
+  }
+
+  list.innerHTML = shown.map(t => {
+    const cls = t.netProfit > 0 ? (t.epm >= 1.5 ? 'profit' : 'warning') : 'loss';
+    const netCls = t.netProfit >= 0 ? 'pos' : 'neg';
+    const d = new Date(t.date + 'T12:00:00');
+    const dateStr = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    return `
+    <div class="trip-card ${cls}">
+      <button class="trip-del" onclick="deleteTrip(${t.id})">✕</button>
+      <div class="trip-top">
+        <div>
+          <div class="trip-store">${t.store}</div>
+          ${t.platform ? `<span class="trip-platform">${t.platform}</span>` : ''}
+          <div class="trip-date">${dateStr}${t.batchId ? ' · #'+t.batchId : ''}</div>
+        </div>
+        <div class="trip-net ${netCls}">$${t.netProfit.toFixed(2)}</div>
+      </div>
+      <div class="trip-stats">
+        <div class="trip-stat"><strong>$${t.totalRev.toFixed(2)}</strong>Revenue</div>
+        <div class="trip-stat"><strong>${t.totalMi.toFixed(1)}mi</strong>Miles</div>
+        <div class="trip-stat"><strong>$${t.epm.toFixed(2)}</strong>$/mi</div>
+        <div class="trip-stat"><strong>${isFinite(t.eph)?'$'+t.eph.toFixed(2):'—'}</strong>$/hr</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteTrip(id) {
+  if (!confirm('Delete this trip?')) return;
+  DB.set(KEY_TRIPS, getTrips().filter(t => t.id !== id));
+  renderLog();
+}
+
+// ═══════════════════════════════════════════════════
+// WEEKLY TAB
+// ═══════════════════════════════════════════════════
+function getMonday(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  const day = d.getDay(); // 0=Sun
+  const diff = (day === 0 ? -6 : 1 - day);
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+
+function renderWeekly() {
+  const s      = getSettings();
+  const input  = document.getElementById('week-start').value;
+  if (!input) { document.getElementById('weekly-content').innerHTML=''; return; }
+
+  const monday = getMonday(input);
+  const sunday = new Date(monday); sunday.setDate(monday.getDate()+6);
+
+  const fmt = d => d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const trips = getTrips().filter(t => {
+    const td = new Date(t.date+'T12:00:00');
+    return td >= monday && td <= sunday;
+  });
+
+  // By platform
+  const byPlatform = {};
+  s.platforms.forEach(p => byPlatform[p] = { trips:0, net:0, rev:0, mi:0 });
+  trips.forEach(t => {
+    const p = t.platform || 'Other';
+    if (!byPlatform[p]) byPlatform[p] = { trips:0, net:0, rev:0, mi:0 };
+    byPlatform[p].trips++;
+    byPlatform[p].net  += t.netProfit;
+    byPlatform[p].rev  += t.totalRev;
+    byPlatform[p].mi   += t.totalMi;
+  });
+
+  const totalNet  = trips.reduce((s,t)=>s+t.netProfit,0);
+  const totalRev  = trips.reduce((s,t)=>s+t.totalRev,0);
+  const totalMi   = trips.reduce((s,t)=>s+t.totalMi,0);
+  const totalTrips = trips.length;
+
+  // Build platform rows for Manager.io
+  const activePlatforms = Object.entries(byPlatform).filter(([,v])=>v.trips>0);
+
+  // IRS deduction (based on total spreadsheet miles for now)
+  const irsDeduction = totalMi * (s.irs || 0.70);
+
+  let html = `
+  <div class="week-block">
+    <div class="week-hdr">${fmt(monday)} – ${fmt(sunday)}</div>
+    <div class="week-row"><span>Trips</span><strong>${totalTrips}</strong></div>
+    <div class="week-row"><span>Gross Revenue</span><strong>$${totalRev.toFixed(2)}</strong></div>
+    <div class="week-row total"><span>Net Profit</span><strong>$${totalNet.toFixed(2)}</strong></div>
+    <div class="week-row"><span>Total Miles</span><strong>${totalMi.toFixed(1)} mi</strong></div>
+    <div class="week-row"><span>IRS Deduction est. (${totalMi.toFixed(1)}mi × $${(s.irs||0.70).toFixed(2)})</span>
+      <strong style="color:var(--mint)">$${irsDeduction.toFixed(2)}</strong></div>
+  </div>`;
+
+  if (activePlatforms.length) {
+    html += `<div class="week-block">
+      <div class="week-hdr">By Platform</div>`;
+    activePlatforms.forEach(([p,v]) => {
+      html += `<div class="week-row">
+        <span>${p} (${v.trips} trip${v.trips!==1?'s':''})</span>
+        <strong style="color:${v.net>=0?'var(--mint)':'var(--red)'}">$${v.net.toFixed(2)}</strong>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `
+  <div class="week-block">
+    <div class="week-hdr">Manager.io Entry</div>`;
+  if (activePlatforms.length === 0) {
+    html += `<div style="font-size:.78rem;color:var(--muted)">No trips this week.</div>`;
+  } else {
+    activePlatforms.forEach(([p,v]) => {
+      const status = v.net > 0
+        ? `<span style="color:var(--mint)">✅ Enter</span>`
+        : `<span style="color:var(--muted)">⏭ Skip</span>`;
+      html += `<div class="week-row">
+        <span>${p} Income — ${fmt(sunday)}</span>
+        <strong>$${v.net.toFixed(2)} ${status}</strong>
+      </div>`;
+    });
+  }
+  html += `</div>`;
+
+  document.getElementById('weekly-content').innerHTML = html;
+
+  // CSV for Manager.io
+  let csv = 'Date,Description,Amount\n';
+  const sunStr = sunday.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
+  activePlatforms.filter(([,v])=>v.net>0).forEach(([p,v]) => {
+    csv += `${sunStr},"${p} Income",$${v.net.toFixed(2)}\n`;
+  });
+  document.getElementById('csv-out').value = csv;
+}
+
+function copyCSV() {
+  const ta = document.getElementById('csv-out');
+  ta.select();
+  navigator.clipboard.writeText(ta.value).then(()=>toast('Copied!')).catch(()=>{
+    document.execCommand('copy'); toast('Copied!');
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// SETTINGS TAB
+// ═══════════════════════════════════════════════════
+function loadSettings() {
+  const s = getSettings();
+  document.getElementById('s-gas').value       = s.gas   || '';
+  document.getElementById('s-mpg').value       = s.mpg   || '';
+  document.getElementById('s-wear').value      = s.wear  || '';
+  document.getElementById('s-other').value     = s.other || '';
+  document.getElementById('s-min-epm').value   = s.minEpm || '';
+  document.getElementById('s-min-eph').value   = s.minEph || '';
+  document.getElementById('s-min-net').value   = s.minNet || '';
+  document.getElementById('s-irs').value       = s.irs   || '';
+  document.getElementById('s-platforms').value = (s.platforms||[]).join('\n');
+  updateCostDisplay();
+}
+
+function updateCostDisplay() {
+  const gas  = parseFloat(document.getElementById('s-gas').value)  || 0;
+  const mpg  = parseFloat(document.getElementById('s-mpg').value)  || 1;
+  const wear = parseFloat(document.getElementById('s-wear').value) || 0;
+  const oth  = parseFloat(document.getElementById('s-other').value)|| 0;
+  const cpm  = (gas/mpg) + wear + oth;
+  document.getElementById('total-cpm').textContent = '$' + cpm.toFixed(3);
+}
+
+function saveSettings() {
+  const platforms = document.getElementById('s-platforms').value
+    .split('\n').map(s=>s.trim()).filter(Boolean);
+  const s = {
+    gas:      parseFloat(document.getElementById('s-gas').value)     || 3.949,
+    mpg:      parseFloat(document.getElementById('s-mpg').value)     || 31.1,
+    wear:     parseFloat(document.getElementById('s-wear').value)    || 0.119,
+    other:    parseFloat(document.getElementById('s-other').value)   || 0,
+    minEpm:   parseFloat(document.getElementById('s-min-epm').value) || 1.50,
+    minEph:   parseFloat(document.getElementById('s-min-eph').value) || 15.0,
+    minNet:   parseFloat(document.getElementById('s-min-net').value) || 0,
+    irs:      parseFloat(document.getElementById('s-irs').value)     || 0.70,
+    platforms,
+  };
+  DB.set(KEY_SETTINGS, s);
+  populatePlatformDropdowns();
+  initCurrencyFields();
+  toast('Settings saved ✓');
+}
+
+function clearAll() {
+  if (!confirm('Delete ALL trips and settings? This cannot be undone.')) return;
+  localStorage.clear();
+  renderLog();
+  loadSettings();
+  toast('All data cleared');
+}
+
+// ═══════════════════════════════════════════════════
+// PLATFORM DROPDOWNS
+// ═══════════════════════════════════════════════════
+function populatePlatformDropdowns() {
+  const s = getSettings();
+  const opts = ['<option value="">— select —</option>',
+    ...s.platforms.map(p=>`<option value="${p}">${p}</option>`)].join('');
+  document.getElementById('platform').innerHTML = opts;
+
+  const filterOpts = ['<option value="">All Platforms</option>',
+    ...s.platforms.map(p=>`<option value="${p}">${p}</option>`)].join('');
+  document.getElementById('filter-platform').innerHTML = filterOpts;
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════
+// POST-TRIP SHEET  — timestamp-driven
+// ═══════════════════════════════════════════════════
+const TS = { offer:null, t1:null, t2:null, t3:null, t4:null, elTimer:null };
+
+function acceptOffer() {
+  calculate(); // run estimate
+
+  const get = id => parseFloat(document.getElementById(id).value) || 0;
+  TS.offer = {
+    payout:   get('payout'),
+    tip:      get('tip'),
+    appMi:    get('appMiles'),
+    dh:       get('deadhead'),
+    appDrv:   get('appDrive'),
+    wait:     get('waitTime'),
+    dhTime:   get('dhTime'),
+    drop:     get('dropTime'),
+    platform: document.getElementById('platform').value,
+    store:    document.getElementById('store').value,
+    batchId:  document.getElementById('batchId').value,
+  };
+  TS.t1 = TS.t2 = TS.t3 = TS.t4 = null;
+
+  // Offer summary line
+  const o = TS.offer;
+  const estMi = o.appMi + o.dh;
+  const estMin = o.appDrv + o.wait + o.dhTime + o.drop;
+  document.getElementById('sheet-offer').textContent =
+    `$${(o.payout+o.tip).toFixed(2)} · est ${estMi.toFixed(1)} mi · est ${estMin} min${o.store ? ' · '+o.store : ''}`;
+
+  // Pre-fill actuals with offer estimates
+  document.getElementById('act-miles').value = o.appMi || '';
+  document.getElementById('act-dh').value    = o.dh    || '';
+  document.getElementById('act-tip').value   = o.tip   || '';
+  document.getElementById('act-time').value  = '';
+
+  // Reset buttons
+  resetStampBtns();
+
+  // Hide sections until needed
+  document.getElementById('seg-strip').style.display    = 'none';
+  document.getElementById('actuals-section').style.display = 'none';
+  document.getElementById('sheet-discard').style.display   = 'block';
+  document.getElementById('compare-block').classList.remove('show');
+
+  // Start elapsed clock
+  TS.startTs = Date.now();
+  clearInterval(TS.elTimer);
+  TS.elTimer = setInterval(tickElapsed, 1000);
+  tickElapsed();
+
+  document.getElementById('post-sheet').classList.add('open');
+  // Re-init act-tip currency field after sheet renders
+  setTimeout(() => initCurrencyFields(), 50);
+}
+
+function resetStampBtns() {
+  // Button 1 active, 2-4 waiting
+  const cfgs = [
+    { id:'btn-s1', cls:'active' },
+    { id:'btn-s2', cls:'waiting' },
+    { id:'btn-s3', cls:'waiting' },
+    { id:'btn-s4', cls:'waiting complete-btn' },
+  ];
+  cfgs.forEach(({id, cls}) => {
+    const el = document.getElementById(id);
+    el.className = 'stamp-btn ' + cls;
+  });
+  document.getElementById('lbl-s1').textContent = 'Tap when you begin dead heading';
+  document.getElementById('lbl-s2').textContent = 'Tap when you pull in to pick up';
+  document.getElementById('lbl-s3').textContent = 'Tap when you drive away with the order';
+  document.getElementById('lbl-s4').textContent = 'Tap at last drop-off';
+}
+
+function tickElapsed() {
+  if (!TS.startTs) return;
+  const secs = Math.floor((Date.now() - TS.startTs) / 1000);
+  const m = Math.floor(secs / 60), s = secs % 60;
+  document.getElementById('elapsed-pill').textContent = m + ':' + String(s).padStart(2,'0');
+}
+
+function fmtTime(d) {
+  return d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+}
+
+function minsBetween(a, b) {
+  return Math.round((b - a) / 60000);
+}
+
+function fmtMins(m) {
+  if (m === null || m === undefined || isNaN(m)) return '—';
+  if (m < 60) return m + ' min';
+  return Math.floor(m/60) + 'h ' + (m%60) + 'm';
+}
+
+function stamp(n) {
+  const now = new Date();
+  const timeStr = fmtTime(now);
+
+  if (n === 1) {
+    if (TS.t1) return; // already stamped
+    TS.t1 = now;
+    document.getElementById('btn-s1').className = 'stamp-btn stamped';
+    document.getElementById('lbl-s1').textContent = '✓ ' + timeStr + ' — Dead head started';
+    document.getElementById('btn-s2').className = 'stamp-btn active';
+    document.getElementById('seg-strip').style.display = 'grid';
+    updateChips();
+  }
+  else if (n === 2) {
+    if (!TS.t1 || TS.t2) return;
+    TS.t2 = now;
+    document.getElementById('btn-s2').className = 'stamp-btn stamped';
+    document.getElementById('lbl-s2').textContent = '✓ ' + timeStr + ' — Arrived at store';
+    document.getElementById('btn-s3').className = 'stamp-btn active';
+    updateChips();
+  }
+  else if (n === 3) {
+    if (!TS.t2 || TS.t3) return;
+    TS.t3 = now;
+    document.getElementById('btn-s3').className = 'stamp-btn stamped';
+    document.getElementById('lbl-s3').textContent = '✓ ' + timeStr + ' — Left store';
+    document.getElementById('btn-s4').className = 'stamp-btn active complete-btn';
+    updateChips();
+  }
+  else if (n === 4) {
+    if (!TS.t3 || TS.t4) return;
+    TS.t4 = now;
+    document.getElementById('btn-s4').className = 'stamp-btn stamped complete-btn';
+    document.getElementById('lbl-s4').textContent = '✓ ' + timeStr + ' — Trip complete!';
+    clearInterval(TS.elTimer);
+
+    // Auto-fill total time
+    const totalMin = minsBetween(TS.t1, TS.t4);
+    document.getElementById('act-time').value = totalMin;
+
+    updateChips();
+
+    // Show actuals + compare
+    document.getElementById('actuals-section').style.display = 'block';
+    document.getElementById('sheet-discard').style.display = 'none';
+    refreshCompare();
+
+    // Scroll to actuals
+    setTimeout(() => {
+      document.getElementById('actuals-section').scrollIntoView({behavior:'smooth', block:'start'});
+    }, 200);
+  }
+}
+
+function updateChips() {
+  const strip = document.getElementById('seg-strip');
+  strip.style.display = 'grid';
+
+  // Dead head: t1 → t2
+  const dhMin = TS.t1 && TS.t2 ? minsBetween(TS.t1, TS.t2) : null;
+  const waitMin = TS.t2 && TS.t3 ? minsBetween(TS.t2, TS.t3) : null;
+  const driveMin = TS.t3 && TS.t4 ? minsBetween(TS.t3, TS.t4) : null;
+
+  const chipDh    = document.getElementById('chip-dh');
+  const chipWait  = document.getElementById('chip-wait');
+  const chipDrive = document.getElementById('chip-drive');
+
+  chipDh.querySelector('.sc-val').textContent    = dhMin    !== null ? fmtMins(dhMin)    : (TS.t1 ? '…' : '—');
+  chipWait.querySelector('.sc-val').textContent  = waitMin  !== null ? fmtMins(waitMin)  : (TS.t2 ? '…' : '—');
+  chipDrive.querySelector('.sc-val').textContent = driveMin !== null ? fmtMins(driveMin) : (TS.t3 ? '…' : '—');
+
+  // Styling
+  chipDh.className    = 'seg-chip' + (dhMin !== null ? ' sc-done' : TS.t1 ? ' sc-live' : '');
+  chipWait.className  = 'seg-chip' + (waitMin !== null ? ' sc-done' : TS.t2 ? ' sc-live' : '');
+  chipDrive.className = 'seg-chip' + (driveMin !== null ? ' sc-done' : TS.t3 ? ' sc-live' : '');
+}
+
+function refreshCompare() {
+  const o = TS.offer;
+  if (!o) return;
+
+  const actMi   = parseFloat(document.getElementById('act-miles').value) || 0;
+  const actDh   = parseFloat(document.getElementById('act-dh').value)    || 0;
+  const actTip  = currencyVal('act-tip');
+  const actTime = parseFloat(document.getElementById('act-time').value)  || 0;
+  const totalActMi = actMi + actDh;
+
+  const s   = getSettings();
+  const cpm = (s.gas / (s.mpg || 1)) + (s.wear || 0) + (s.other || 0);
+
+  const estMi  = o.appMi + o.dh;
+  const estMin = o.appDrv + o.wait + o.dhTime + o.drop;
+  const estNet = (o.payout + o.tip) - (estMi * cpm);
+  const actNet = (o.payout + actTip) - (totalActMi * cpm);
+
+  // positive delta = better for miles/time (less); better for tip/net (more)
+  function cls(actual, est, lowerIsBetter) {
+    const d = actual - est;
+    if (Math.abs(d) < 0.1) return 'c-neu';
+    return lowerIsBetter ? (d < 0 ? 'c-pos' : 'c-neg') : (d > 0 ? 'c-pos' : 'c-neg');
+  }
+
+  document.getElementById('cmp-miles').innerHTML =
+    `<span class="cmp-lbl">Total miles</span><span class="cmp-est">${estMi.toFixed(1)}</span><span class="cmp-act ${cls(totalActMi,estMi,true)}">${totalActMi.toFixed(1)}</span>`;
+  document.getElementById('cmp-time').innerHTML =
+    `<span class="cmp-lbl">Total time</span><span class="cmp-est">${estMin} min</span><span class="cmp-act ${cls(actTime,estMin,true)}">${actTime} min</span>`;
+  document.getElementById('cmp-tip').innerHTML =
+    `<span class="cmp-lbl">Tip</span><span class="cmp-est">$${o.tip.toFixed(2)}</span><span class="cmp-act ${cls(actTip,o.tip,false)}">$${actTip.toFixed(2)}</span>`;
+  document.getElementById('cmp-net').innerHTML =
+    `<span class="cmp-lbl" style="font-weight:600">Net profit</span><span class="cmp-est">$${estNet.toFixed(2)}</span><span class="cmp-act ${cls(actNet,estNet,false)}" style="font-weight:700">$${actNet.toFixed(2)}</span>`;
+
+  document.getElementById('compare-block').classList.add('show');
+}
+
+function saveActual() {
+  const o = TS.offer;
+  if (!o) return;
+
+  const actMi   = parseFloat(document.getElementById('act-miles').value) || 0;
+  const actDh   = parseFloat(document.getElementById('act-dh').value)    || 0;
+  const actTip  = currencyVal('act-tip');
+  const actTime = parseFloat(document.getElementById('act-time').value)  || 0;
+  const totalMi = actMi + actDh;
+
+  const s   = getSettings();
+  const cpm = (s.gas / (s.mpg || 1)) + (s.wear || 0) + (s.other || 0);
+  const totalRev  = o.payout + actTip;
+  const netProfit = totalRev - (totalMi * cpm);
+  const epm = totalMi > 0 ? totalRev / totalMi : 0;
+  const eph = actTime > 0 ? (totalRev / actTime) * 60 : Infinity;
+
+  // Segment times
+  const dhMin    = TS.t1 && TS.t2 ? minsBetween(TS.t1, TS.t2) : null;
+  const waitMin  = TS.t2 && TS.t3 ? minsBetween(TS.t2, TS.t3) : null;
+  const driveMin = TS.t3 && TS.t4 ? minsBetween(TS.t3, TS.t4) : null;
+
+  const trip = {
+    id: Date.now(),
+    date: new Date().toISOString().slice(0,10),
+    platform: o.platform,
+    store:    o.store || 'Batch',
+    batchId:  o.batchId,
+    totalRev, netProfit, totalMi, epm, eph,
+    actTime, actTip,
+    segments: { dhMin, waitMin, driveMin },
+    estMiles: o.appMi + o.dh,
+    estTime:  o.appDrv + o.wait + o.dhTime + o.drop,
+    fromSheet: true,
+  };
+
+  const trips = getTrips();
+  trips.push(trip);
+  DB.set(KEY_TRIPS, trips);
+
+  clearInterval(TS.elTimer);
+  closeSheet();
+  renderLog();
+  toast('Trip saved ✓');
+}
+
+function closeSheet() {
+  clearInterval(TS.elTimer);
+  document.getElementById('post-sheet').classList.remove('open');
+}
+
+function sheetBgTap(e) {
+  if (e.target === document.getElementById('post-sheet')) closeSheet();
+}
+
+
+// ═══════════════════════════════════════════════════
+// CURRENCY MASK — auto decimal for dollar fields
+// Fields: payout, tip, act-tip
+// Typing "47" → "0.47", "470" → "4.70", backspace works
+// ═══════════════════════════════════════════════════
+
+function initCurrencyFields() {
+  document.querySelectorAll('.currency-field').forEach(el => {
+    // Start at 0.00
+    el.value = '';
+    el._digits = ''; // raw digit string, no decimal
+
+    el.addEventListener('focus', function() {
+      // Select all on focus for quick clear
+      this.setSelectionRange(0, this.value.length);
+    });
+
+    el.addEventListener('keydown', function(e) {
+      // Allow: digits 0-9, backspace, delete, tab, enter, arrows
+      const allowed = ['Backspace','Delete','Tab','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+      const isDigit = e.key >= '0' && e.key <= '9';
+      if (!isDigit && !allowed.includes(e.key)) {
+        e.preventDefault();
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        this._digits = this._digits.slice(0, -1);
+        renderCurrency(this);
+        triggerChange(this);
+        return;
+      }
+      if (e.key === 'Delete') {
+        e.preventDefault();
+        this._digits = '';
+        renderCurrency(this);
+        triggerChange(this);
+        return;
+      }
+      if (isDigit) {
+        e.preventDefault();
+        // Max 7 digits (99999.99)
+        if (this._digits.length >= 7) return;
+        // Don't allow leading zeros beyond 4 digits
+        this._digits = (this._digits + e.key).replace(/^0+/, '') || '0';
+        renderCurrency(this);
+        triggerChange(this);
+      }
+    });
+
+    // Handle mobile numeric keyboard (fires input event, not keydown)
+    el.addEventListener('input', function(e) {
+      // On mobile, keydown may not fire — handle via input event
+      const raw = this.value.replace(/[^0-9]/g, '');
+      if (raw === '') {
+        this._digits = '';
+      } else {
+        this._digits = raw.replace(/^0+/, '') || '0';
+        if (this._digits.length > 7) this._digits = this._digits.slice(0, 7);
+      }
+      renderCurrency(this);
+      triggerChange(this);
+    });
+
+    el.addEventListener('blur', function() {
+      // Show 0.00 if empty on blur
+      if (!this._digits || this._digits === '0') {
+        this.value = '';
+        this._digits = '';
+      }
+    });
+  });
+}
+
+function renderCurrency(el) {
+  if (!el._digits || el._digits === '' || el._digits === '0') {
+    el.value = '';
+    return;
+  }
+  // Pad to at least 3 digits so we always have X.XX
+  const padded = el._digits.padStart(3, '0');
+  const cents  = padded.slice(-2);
+  const dollars = padded.slice(0, -2) || '0';
+  // Format with commas if large
+  const dollarsFormatted = parseInt(dollars, 10).toLocaleString('en-US');
+  el.value = dollarsFormatted + '.' + cents;
+}
+
+function triggerChange(el) {
+  // Fire oninput handlers that other code may have attached
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  // Also trigger calculate preview if payout or tip changed
+  const id = el.id;
+  if (id === 'payout' || id === 'tip') {
+    // Debounced live preview
+    clearTimeout(el._calcTimer);
+    el._calcTimer = setTimeout(() => {
+      if (document.getElementById('result').style.display !== 'none') {
+        calculate();
+      }
+    }, 400);
+  }
+  if (id === 'act-tip') {
+    refreshCompare();
+  }
+}
+
+// Helper: get numeric value from a currency field
+function currencyVal(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  if (el.classList.contains('currency-field')) {
+    return parseFloat(el.value.replace(/,/g, '')) || 0;
+  }
+  return parseFloat(el.value) || 0;
+}
+
+// Patch getSettings to use currencyVal where needed
+// Override the payout/tip reads in calculate() and acceptOffer()
+// by monkey-patching after init — we wrap the value getter
+
+
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('gc-theme', isLight ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = isLight ? '🌙 Dark' : '☀ Light';
+}
+
+(function init() {
+  populatePlatformDropdowns();
+  initCurrencyFields();
+
+  // Restore saved theme
+  const savedTheme = localStorage.getItem('gc-theme');
+  if (savedTheme === 'light') {
+    document.body.classList.add('light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = '🌙 Dark';
+  }
+
+  // Default week-start to current Monday
+  const now = new Date();
+  const day = now.getDay();
+  const diff = day===0 ? -6 : 1-day;
+  now.setDate(now.getDate()+diff);
+  document.getElementById('week-start').value = now.toISOString().slice(0,10);
+})();
+</script>
+
+<!-- POST-TRIP SHEET -->
+<div class="sheet-overlay" id="post-sheet" onclick="sheetBgTap(event)">
+  <div class="sheet" id="sheet-inner">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheet-title">📦 Batch Accepted</div>
+    <div class="sheet-offer" id="sheet-offer"></div>
+
+    <!-- Live elapsed -->
+    <div class="elapsed-pill" id="elapsed-pill">0:00</div>
+
+    <!-- ── THE FOUR BIG STAMP BUTTONS ── -->
+    <button class="stamp-btn active" id="btn-s1" onclick="stamp(1)">
+      <span class="s-icon">🚗</span>
+      <span>
+        <span class="s-main">START — Leaving for Store</span>
+        <span class="s-sub" id="lbl-s1">Tap when you begin dead heading</span>
+      </span>
+    </button>
+
+    <button class="stamp-btn waiting" id="btn-s2" onclick="stamp(2)">
+      <span class="s-icon">🏪</span>
+      <span>
+        <span class="s-main">ARRIVED — At Store</span>
+        <span class="s-sub" id="lbl-s2">Tap when you pull in to pick up</span>
+      </span>
+    </button>
+
+    <button class="stamp-btn waiting" id="btn-s3" onclick="stamp(3)">
+      <span class="s-icon">📦</span>
+      <span>
+        <span class="s-main">LEFT STORE — Delivering</span>
+        <span class="s-sub" id="lbl-s3">Tap when you drive away with the order</span>
+      </span>
+    </button>
+
+    <button class="stamp-btn waiting complete-btn" id="btn-s4" onclick="stamp(4)">
+      <span class="s-icon">✅</span>
+      <span>
+        <span class="s-main">TRIP COMPLETE</span>
+        <span class="s-sub" id="lbl-s4">Tap at last drop-off</span>
+      </span>
+    </button>
+
+    <!-- Segment breakdown chips -->
+    <div class="seg-strip" id="seg-strip" style="display:none">
+      <div class="seg-chip" id="chip-dh">
+        <span class="sc-val" id="chip-dh-val">—</span>
+        <span class="sc-lbl">Dead Head</span>
+      </div>
+      <div class="seg-chip" id="chip-wait">
+        <span class="sc-val" id="chip-wait-val">—</span>
+        <span class="sc-lbl">Store Wait</span>
+      </div>
+      <div class="seg-chip" id="chip-drive">
+        <span class="sc-val" id="chip-drive-val">—</span>
+        <span class="sc-lbl">Delivery Drive</span>
+      </div>
+    </div>
+
+    <!-- Actuals -->
+    <div class="actuals-section" id="actuals-section" style="display:none">
+      <div class="card-title" style="margin-bottom:10px;">Confirm actuals</div>
+      <div class="actuals-grid">
+        <div class="field" style="margin:0">
+          <label>Actual miles (app)</label>
+          <input type="number" id="act-miles" step="0.1" inputmode="decimal" placeholder="0.0" oninput="refreshCompare()">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Dead head miles</label>
+          <input type="number" id="act-dh" step="0.1" inputmode="decimal" placeholder="0.0" oninput="refreshCompare()">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Actual tip ($)</label>
+          <input type="text" id="act-tip" inputmode="numeric" placeholder="0.00" class="currency-field" autocomplete="off">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Total time (auto)</label>
+          <input type="number" id="act-time" step="1" inputmode="numeric" placeholder="—" oninput="refreshCompare()">
+        </div>
+      </div>
+
+      <!-- Estimate vs Actual -->
+      <div class="compare-block" id="compare-block">
+        <div class="compare-hdr">Estimate → Actual</div>
+        <div class="cmp-row"><span class="cmp-lbl"></span><span class="cmp-est" style="font-size:.62rem;color:var(--muted)">OFFER</span><span class="cmp-act" style="font-size:.62rem;color:var(--muted)">ACTUAL</span></div>
+        <div class="cmp-row" id="cmp-miles"></div>
+        <div class="cmp-row" id="cmp-time"></div>
+        <div class="cmp-tip-row cmp-row" id="cmp-tip"></div>
+        <div class="cmp-row" id="cmp-net" style="border-top:1px solid rgba(128,128,128,.2);margin-top:4px;padding-top:6px;"></div>
+      </div>
+
+      <button class="btn btn-success" onclick="saveActual()" style="margin-bottom:10px;">✚ Save to Trip Log</button>
+      <button class="btn btn-ghost" onclick="closeSheet()">✕ Discard</button>
+    </div>
+
+    <!-- Save button visible before trip complete too (in case) -->
+    <div id="sheet-discard" style="margin-top:8px;">
+      <button class="btn btn-ghost" onclick="closeSheet()">✕ Cancel / Discard</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
